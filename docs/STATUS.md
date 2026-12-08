@@ -20,6 +20,12 @@ Dated verification reports, decision memos and plans are historical records. The
 > At `6b49604` the route keeps material **names only** for new writes. **Legacy and imported records can still carry
 > raw text.** The invariant is still violated for those records. See §2 item 13.
 
+> **Owner update, 7 December 2026 (not a re-audit).** Production now runs `b0d7593`: the skill-map subject gate
+> (Sarah Chardonnens' French-to-Egypt report) and a landing "Measured so far" section. Cross-family verifier ACCEPT on
+> round 3; bundle parity checked; no live ranking call (passcode). Record:
+> [`verification/2026-12-07-rank-shipped.md`](verification/2026-12-07-rank-shipped.md). Eval:
+> [`verification/2026-12-07-rank-verifier-round1.md`](verification/2026-12-07-rank-verifier-round1.md) (figures that supersede the broad-eval record).
+
 > **Owner update, 13 November 2026 (not a re-audit).** Read this box before §1. The audit below still describes
 > `6a956d8` / `v0.6.0`, and no product code has changed since `3a01b1d` (only docs commits after it).
 > - **Team.** Stephen is no longer on the project. Michael (repo owner of `redbeard-26/asfai-education`) holds the

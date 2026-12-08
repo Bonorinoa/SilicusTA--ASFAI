@@ -45,15 +45,15 @@ export const MEASURES: { figure: string; title: string; body: string; note: stri
   {
     figure: "91%",
     title: "Skill map on target",
-    body: "131 of 144 test runs named the lesson’s subject and put a topic from the right area first.",
-    note: "Before the 7 Dec fix: 47%",
+    body: "131 of 144 test runs named the lesson’s subject, put a topic from the right area first, and drew nothing from another subject.",
+    note: "Before the 7 Dec fix: 35%",
     source: "eval/rank-map/results/2026-12-07-scorecard.md",
   },
   {
     figure: "4%",
     title: "Off-subject suggestions",
-    body: "6 of 144 runs showed a topic from another subject (a French lesson getting ancient Egypt, say).",
-    note: "Before the 7 Dec fix: 47%",
+    body: "6 of 144 runs drew a topic from another subject on the map (a French lesson getting ancient Egypt, say).",
+    note: "Before the 7 Dec fix: 60%",
     source: "eval/rank-map/results/2026-12-07-scorecard.md",
   },
   {

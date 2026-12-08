@@ -184,12 +184,14 @@ export function createHandler({ store, asfai: asfaiSvc, worker: planWorker, work
       let suggestions = [];
       let usage = null;
       let reason = null;
+      let lastRaw = null;
       if (!planWorker?.enabled) reason = "WORKER_NOT_CONFIGURED";
       else if (topics.length === 0) reason = "NO_TOPICS";
       else {
         try {
           const r = await planWorker.rankMap({ title: String(b.title ?? ""), goal: String(b.goal ?? ""), ages: b.ages, topics });
           usage = r.usage;
+          lastRaw = r.raw;
           suggestions = validateRanking(r.raw, g, b.ages);
           // NO_FIT: the model said nothing on the map fits (subject "none", or an explicit empty list), e.g. a
           // language-learning lesson the map has no subject for. A correct answer, not a failure.
@@ -200,7 +202,8 @@ export function createHandler({ store, asfai: asfaiSvc, worker: planWorker, work
         }
       }
       if (usage) console.info(`rankMap usage: input_tokens=${usage.input ?? "?"} output_tokens=${usage.output ?? "?"} topics=${topics.length}`);
-      return { status: 200, json: { ...mapLanes(g, suggestions, b.ages), counts: { fit: topics.length, total: g.topicCount }, usage, reason } };
+      const gate = suggestions.length > 0 ? declaredSubject(lastRaw, g, b.ages) : null;
+      return { status: 200, json: { ...mapLanes(g, suggestions, b.ages, gate === "none" ? null : gate), counts: { fit: topics.length, total: g.topicCount }, usage, reason } };
     }
     if (parts[1] === "knowledge" && parts[2] === "marble" && method === "GET") {
       if (!marble) throw new HttpError(501, "MARBLE_NOT_CONFIGURED", "the Marble graph is not wired on this host");

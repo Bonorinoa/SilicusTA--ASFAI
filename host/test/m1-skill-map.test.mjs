@@ -238,3 +238,31 @@ test("search and the missing-word hint ignore title filler (basics, discovering,
   // Real topic words are untouched.
   assert.ok(g.search("unit fractions", { ageMin: 6, ageMax: 11, limit: 5 }).length > 0);
 });
+
+// Verifier round 1 (7 Dec 2026, BLOCK): the gate filtered the SUGGESTIONS, but the lanes then drew real prerequisite and
+// follow-on edges into other subjects ("Ancient Egypt on the Timeline" around a Mathematics time topic). Every recorded
+// live reply is replayed through the handler: with a named subject, nothing DRAWN may be outside it.
+test("the rendered map stays inside the named subject: every recorded live reply, through the real handler", async () => {
+  const cases = new Map(JSON.parse(readFileSync(new URL("../../eval/rank-map/cases.json", import.meta.url), "utf8")).cases.map((c) => [c.id, c]));
+  const rows = readFileSync(new URL("../../eval/rank-map/results/2026-12-07-new.jsonl", import.meta.url), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  let checked = 0;
+  for (const row of rows) {
+    if (row.err || typeof row.raw?.subject !== "string") continue;
+    const c = cases.get(row.id);
+    const ages = { min: c.ages[0], max: c.ages[1] };
+    const h = createHandler({ store: new RecordStore(), worker: stubWorker(row.raw), marble: service });
+    const r = await call(h, "POST", "/api/knowledge/marble/rank", { title: c.title, goal: c.goal, ages });
+    const subject = declaredSubject(row.raw, g, ages);
+    if (!subject || subject === "none") { assert.deepEqual(r.json.threads, [], row.id); continue; }
+    const drawn = Object.values(r.json.topics);
+    if (r.json.threads.length === 0) continue; // a named subject with no listed topics draws nothing
+    for (const t of drawn) assert.equal(t.subject, subject, `${row.id} rep ${row.rep}: ${t.name} [${t.subject}]`);
+    // An off-chain pill's note names a topic ("comes after X"); X must be in the subject too.
+    for (const th of r.json.threads) for (const a of th.also) {
+      const named = a.note.replace(/^comes (after|before) /, "");
+      if (named !== a.note) assert.ok(g.topics.some((t) => t.name === named && t.subject === subject), `${row.id}: ${a.note}`);
+    }
+    checked += 1;
+  }
+  assert.ok(checked >= 100, `checked ${checked}`);
+});

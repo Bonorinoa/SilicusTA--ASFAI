@@ -1,10 +1,14 @@
 // Score the ranker eval (run.mjs output) against the pre-registered labels in cases.json. No model calls.
-//   node eval/rank-map/score.mjs --runs a.jsonl,b.jsonl [--old-root <archived tree>] [--json summary.json]
-// Per call, what the TEACHER sees is `kept` (the host-judged suggestions). Definitions:
-//   correct     out case: the map shows nothing. in/trap case: the map shows topics, the top one is in an accepted
-//               subject AND an accepted domain (if any are listed), and no shown topic is from another subject.
-//               A case that also accepts "none" (French) is correct when it shows nothing, too.
-//   offShown    the teacher sees at least one topic from a subject the case does not accept (the Egypt failure).
+//   node eval/rank-map/score.mjs --runs a.jsonl[@treeRoot],b.jsonl[@treeRoot] [--old-root <archived tree>] [--json summary.json]
+// What the TEACHER sees is the map the handler returns: each recorded raw reply is replayed through THAT tree's own
+// POST /api/knowledge/marble/rank (a stub worker hands back the recorded reply; no model call), so the suggestions AND
+// the prerequisite/follow-on chains drawn around them are scored. (Round 1 scored suggestions only; the verifier found
+// chains crossing subjects. `offSuggested` keeps that narrower measure.) Definitions:
+//   correct     out case: the map shows nothing. in/trap case: the map shows topics, the top suggestion is in an
+//               accepted subject AND an accepted domain (if any are listed), and no DRAWN topic is from another
+//               subject. A case that also accepts "none" (French) is correct when it shows nothing, too.
+//   offShown    the drawn map holds at least one topic from a subject the case does not accept (the Egypt failure).
+//   offSuggested a SUGGESTION (not a chain neighbour) is from another subject.
 //   overRefused an in/trap case that does not accept "none" shows nothing.
 // The lexical search block compares marble-graph.mjs search() top 5 (old tree vs this tree), no model.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -21,13 +25,26 @@ const cases = new Map(JSON.parse(readFileSync(`${HERE}cases.json`, "utf8")).case
 const pct = (a, b) => (b ? `${Math.round((100 * a) / b)}%` : "–");
 const q = (xs, p) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))] : null; };
 
-function judge(r) {
+async function render(r, root) {
+  const [{ createHandler }, { RecordStore }, { createMarbleService }] = await Promise.all([
+    import(`${root}/host/handler.mjs`), import(`${root}/host/record-store.mjs`), import(`${root}/host/marble/marble-graph.mjs`)]);
+  const c = cases.get(r.id);
+  if (r.err) return { suggestions: [], topics: {} };
+  const worker = { enabled: true, rankMap: async () => ({ raw: r.raw, usage: null }) };
+  const h = createHandler({ store: new RecordStore(), worker, marble: createMarbleService(async () => SNAP) });
+  const out = await h.handle({ method: "POST", url: "/api/knowledge/marble/rank", readBody: async () => ({ title: c.title, goal: c.goal, ages: { min: c.ages[0], max: c.ages[1] } }) });
+  return out.json;
+}
+
+function judge(r, view) {
   const c = cases.get(r.id);
   const subjects = c.accept.filter((s) => s !== "none");
   const noneOk = c.accept.includes("none");
-  const shown = r.kept.map((id) => g.get(id)).filter(Boolean);
+  const suggested = (view.suggestions ?? []).map((s) => g.get(s.id)).filter(Boolean);
+  const shown = Object.keys(view.topics ?? {}).map((id) => g.get(id)).filter(Boolean);
   const off = shown.filter((t) => !subjects.includes(t.subject)).length;
-  const top = shown[0];
+  const offSuggested = suggested.some((t) => !subjects.includes(t.subject));
+  const top = suggested[0];
   const topOnSubject = Boolean(top && subjects.includes(top.subject));
   const topOnTarget = topOnSubject && (c.domains.length === 0 || c.domains.includes(top.domain));
   let correct;
@@ -35,15 +52,17 @@ function judge(r) {
   else correct = !r.err && ((shown.length > 0 && topOnTarget && off === 0) || (noneOk && shown.length === 0));
   const declared = typeof r.raw?.subject === "string" ? r.raw.subject.trim() : null;
   const declaredOk = declared === null ? null : c.accept.some((s) => s.toLowerCase() === declared.toLowerCase());
-  return { c, err: Boolean(r.err), shown: shown.length, offShown: off > 0, overRefused: c.kind !== "out" && !noneOk && !r.err && shown.length === 0, topOnTarget, correct, declaredOk };
+  return { c, err: Boolean(r.err), shown: shown.length, offShown: off > 0, offSuggested, overRefused: c.kind !== "out" && !noneOk && !r.err && shown.length === 0, topOnTarget, correct, declaredOk };
 }
 
 const summary = {};
 const lines = [];
-for (const file of String(arg("runs", "")).split(",").filter(Boolean)) {
+for (const spec of String(arg("runs", "")).split(",").filter(Boolean)) {
+  const [file, root = ROOT] = spec.split("@");
   const rows = readFileSync(file, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
   const variant = rows[0]?.variant ?? file;
-  const J = rows.map((r) => ({ r, j: judge(r) }));
+  const J = [];
+  for (const r of rows) J.push({ r, j: judge(r, await render(r, root.replace(/[/]$/, ""))) });
   const by = (k) => J.filter(({ j }) => k === "all" || j.c.kind === k);
   const s = {};
   for (const k of ["all", "in", "trap", "out"]) {
@@ -52,6 +71,7 @@ for (const file of String(arg("runs", "")).split(",").filter(Boolean)) {
       calls: xs.length,
       correct: xs.filter(({ j }) => j.correct).length,
       offShown: xs.filter(({ j }) => j.offShown).length,
+      offSuggested: xs.filter(({ j }) => j.offSuggested).length,
       overRefused: xs.filter(({ j }) => j.overRefused).length,
       errors: xs.filter(({ j }) => j.err).length,
     };
@@ -71,8 +91,8 @@ for (const file of String(arg("runs", "")).split(",").filter(Boolean)) {
     failedCases: [...perCase].filter(([, a]) => !a.every(Boolean)).map(([id, a]) => `${id} ${a.filter(Boolean).length}/${a.length}`) };
   const A = s.all;
   lines.push(`## ${variant}`, "",
-    "| | calls | correct | off-subject shown | over-refused | errors |", "|---|---|---|---|---|---|",
-    ...["all", "in", "trap", "out"].map((k) => `| ${k} | ${s[k].calls} | ${s[k].correct} (${pct(s[k].correct, s[k].calls)}) | ${s[k].offShown} (${pct(s[k].offShown, s[k].calls)}) | ${s[k].overRefused} | ${s[k].errors} |`),
+    "| | calls | correct | off-subject drawn | off-subject suggested | over-refused | errors |", "|---|---|---|---|---|---|---|",
+    ...["all", "in", "trap", "out"].map((k) => `| ${k} | ${s[k].calls} | ${s[k].correct} (${pct(s[k].correct, s[k].calls)}) | ${s[k].offShown} (${pct(s[k].offShown, s[k].calls)}) | ${s[k].offSuggested} (${pct(s[k].offSuggested, s[k].calls)}) | ${s[k].overRefused} | ${s[k].errors} |`),
     "",
     `- Cases correct on every rep: ${stable}/${perCase.size}.`,
     summary[variant].subjectNamedCorrectly ? `- Subject named correctly: ${summary[variant].subjectNamedCorrectly.ok}/${summary[variant].subjectNamedCorrectly.of}.` : "- Subject named: not asked by this prompt.",

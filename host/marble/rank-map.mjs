@@ -74,9 +74,13 @@ export function validateRanking(raw, graph, ages) {
   return out;
 }
 
-/** Pick the neighbour to put on the chain: a suggestion of this thread first, then one at the class's ages, then a hard edge. */
-function pickNeighbour(rows, { prefer, ages, graph, taken }) {
-  const cands = rows.filter((r) => !taken.has(r.topicId) && graph.get(r.topicId));
+/**
+ * Pick the neighbour to put on the chain: a suggestion of this thread first, then one at the class's ages, then a hard
+ * edge. With a `subject` (the gate), only neighbours in that subject qualify: a real edge to another subject ("Ancient
+ * Egypt on the Timeline" after a Mathematics time topic) leaves the column empty rather than showing it.
+ */
+function pickNeighbour(rows, { prefer, ages, graph, taken, subject = null }) {
+  const cands = rows.filter((r) => !taken.has(r.topicId) && graph.get(r.topicId) && (!subject || graph.get(r.topicId).subject === subject));
   if (cands.length === 0) return null;
   const score = (r) => (prefer.has(r.topicId) ? 4 : 0) + (fits(graph.get(r.topicId), ages) ? 2 : 0) + (r.strength === "hard" ? 1 : 0);
   return [...cands].sort((a, b) => score(b) - score(a))[0].topicId;
@@ -88,13 +92,14 @@ function prereqRows(graph, id) {
 }
 
 /** One chain of five columns around `best`, from real edges only. Empty columns are null. */
-function chainAround(graph, best, ages, prefer) {
+function chainAround(graph, best, ages, prefer, subject = null) {
   const taken = new Set([best]);
   const take = (id) => { if (id) taken.add(id); return id; };
-  const before1 = take(pickNeighbour(prereqRows(graph, best), { prefer, ages, graph, taken }));
-  const before2 = before1 ? take(pickNeighbour(prereqRows(graph, before1), { prefer, ages, graph, taken })) : null;
-  const after1 = take(pickNeighbour(graph.dependents(best) ?? [], { prefer, ages, graph, taken }));
-  const after2 = after1 ? take(pickNeighbour(graph.dependents(after1) ?? [], { prefer, ages, graph, taken })) : null;
+  const o = { prefer, ages, graph, taken, subject };
+  const before1 = take(pickNeighbour(prereqRows(graph, best), o));
+  const before2 = before1 ? take(pickNeighbour(prereqRows(graph, before1), o)) : null;
+  const after1 = take(pickNeighbour(graph.dependents(best) ?? [], o));
+  const after2 = after1 ? take(pickNeighbour(graph.dependents(after1) ?? [], o)) : null;
   return [before2, before1, best, after1, after2];
 }
 
@@ -112,8 +117,8 @@ function chainEdges(graph, chain) {
 }
 
 /** A true note for a suggestion that is not on the chain. */
-function offChainNote(graph, id, chain) {
-  const pre = prereqRows(graph, id);
+function offChainNote(graph, id, chain, subject = null) {
+  const pre = prereqRows(graph, id).filter((r) => !subject || graph.get(r.topicId)?.subject === subject);
   const onChain = pre.find((r) => chain.includes(r.topicId));
   if (onChain) return `comes after ${onChain.name}`;
   const dep = (graph.dependents(id) ?? []).find((r) => chain.includes(r.topicId));
@@ -136,16 +141,17 @@ function topicCard(graph, id, ages) {
  * @param {any} graph
  * @param {{id: string, thread: string, why: string}[]} suggestions  already validated
  * @param {{min: number, max: number} | null} ages
+ * @param {string | null} [subject]  the gate's subject (declaredSubject): chains stay inside it. null = no gate.
  */
-export function mapLanes(graph, suggestions, ages) {
+export function mapLanes(graph, suggestions, ages, subject = null) {
   const rank = new Map(suggestions.map((s, i) => [s.id, i + 1]));
   const names = [...new Set(suggestions.map((s) => s.thread))];
   const topics = {};
   const threads = names.map((name) => {
     const mine = suggestions.filter((s) => s.thread === name);
     const prefer = new Set(mine.map((s) => s.id));
-    const chain = chainAround(graph, mine[0].id, ages, prefer);
-    const also = mine.filter((s) => !chain.includes(s.id)).map((s) => ({ id: s.id, note: offChainNote(graph, s.id, chain) }));
+    const chain = chainAround(graph, mine[0].id, ages, prefer, subject);
+    const also = mine.filter((s) => !chain.includes(s.id)).map((s) => ({ id: s.id, note: offChainNote(graph, s.id, chain, subject) }));
     for (const id of [...chain, ...also.map((a) => a.id)]) if (id) topics[id] = topicCard(graph, id, ages);
     return { name, chain, edges: chainEdges(graph, chain), also };
   });

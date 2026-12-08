@@ -37,6 +37,41 @@ const NEVER: { title: string; body: string }[] = [
 
 const KEPT = BROWSER_MODE ? "Your courses are kept in this browser" : "Your courses are kept on this computer";
 
+/**
+ * Measured so far. Every figure is copied from a committed eval record, and Landing.test.tsx re-reads those records
+ * and fails if a figure here drifts from them. Prepared test sets and one drafting model: not classroom results.
+ */
+export const MEASURES: { figure: string; title: string; body: string; note: string; source: string }[] = [
+  {
+    figure: "91%",
+    title: "Skill map on target",
+    body: "131 of 144 test runs named the lesson’s subject and put a topic from the right area first.",
+    note: "Before the 7 Dec fix: 47%",
+    source: "eval/rank-map/results/2026-12-07-scorecard.md",
+  },
+  {
+    figure: "4%",
+    title: "Off-subject suggestions",
+    body: "6 of 144 runs showed a topic from another subject (a French lesson getting ancient Egypt, say).",
+    note: "Before the 7 Dec fix: 47%",
+    source: "eval/rank-map/results/2026-12-07-scorecard.md",
+  },
+  {
+    figure: "81%",
+    title: "Says “not on the map”",
+    body: "For lessons the map does not cover (new languages, sport, chess), 22 of 27 runs said so instead of guessing.",
+    note: "Before the 7 Dec fix: 0%",
+    source: "eval/rank-map/results/2026-12-07-scorecard.md",
+  },
+  {
+    figure: "0",
+    title: "Student-helper misses",
+    body: "65 measured replies to 68 test questions: off-topic, grading and injection questions refused, definitions answered from the lesson, no invalid citations.",
+    note: "18 Nov · 3 lost to network errors",
+    source: "eval/student-helper/scorecard-paid-2026-11-18-n5.md",
+  },
+];
+
 /** In-page links move the view and focus without touching the hash: the hash is the router. */
 function goTo(id: string) {
   return (e: MouseEvent<HTMLAnchorElement>) => {
@@ -161,6 +196,25 @@ export function Landing() {
           </ul>
         </section>
 
+        <section className={styles.section} aria-labelledby="landing-measured">
+          <h2 id="landing-measured" className={styles.h2}>Measured so far</h2>
+          <ul className={styles.measures}>
+            {MEASURES.map((m) => (
+              <li key={m.title} className={styles.measure}>
+                <p className={styles.figure} aria-hidden="true">{m.figure}</p>
+                <h3 className={styles.neverTitle}><span className={styles.srOnly}>{m.figure}: </span>{m.title}</h3>
+                <p className={styles.stepLine}>{m.body}</p>
+                <p className={styles.before}>{m.note}</p>
+              </li>
+            ))}
+          </ul>
+          <p className={styles.measureNote}>
+            Prepared test sets, three runs per lesson for the skill map, one drafting model (DeepSeek, through OpenRouter).
+            These are not results from real classes, and a proposal can still be wrong: you confirm each one. Records:{" "}
+            {[...new Set(MEASURES.map((m) => m.source))].map((src, i) => <span key={src}>{i ? ", " : ""}<code>{src.split("/").map((part, j) => <span key={j}>{j ? <>/<wbr /></> : null}{part}</span>)}</code></span>)}.
+          </p>
+        </section>
+
         <section className={styles.section} aria-labelledby="landing-stands">
           <h2 id="landing-stands" className={styles.h2}>Where it stands</h2>
           <div className={styles.two}>
@@ -189,8 +243,8 @@ export function Landing() {
                 3–15); a miss is normal. <MarbleCredit as="span" />
               </p>
               <p className={styles.body}>
-                On a set of 44 student questions the helper answered every definition question, refused every off-topic,
-                assessment and injection question, and made no invalid citations (eval/student-helper/scorecard-candidate2.md).
+                The figures under “Measured so far” come from the scripts in <code>eval/</code>; each record names the
+                command that produced it. The student-helper set grew from 44 questions (October) to 68 (November).
               </p>
               <p className={styles.body}>
                 To run it on your computer: start the host (<code>cd host &amp;&amp; npm install &amp;&amp; npm start</code>), then the

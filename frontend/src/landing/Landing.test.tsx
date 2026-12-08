@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Landing } from "./Landing";
+import { Landing, MEASURES } from "./Landing";
 import Workbench from "../workbench/Workbench";
 
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.resetModules(); window.location.hash = ""; });
@@ -21,7 +21,7 @@ describe("the page", () => {
     expect(screen.getAllByRole("contentinfo")).toHaveLength(1);
     const regions = within(screen.getByRole("main")).getAllByRole("region");
     expect(regions.map((r) => r.getAttribute("aria-labelledby")).every(Boolean)).toBe(true);
-    expect(regions).toHaveLength(6);
+    expect(regions).toHaveLength(7);
   });
 
   it("shows the four steps the studio uses, in order, the three places, the three nevers, and says prototype plainly", () => {
@@ -107,10 +107,15 @@ describe("the page", () => {
 describe("copy contract (docs/design/glossary.md)", () => {
   it("uses none of the retired or forbidden words, and claims no approval or endorsement", () => {
     render(<Landing />);
-    const text = document.body.textContent ?? "";
+    // Numbers are allowed ONLY in "Measured so far", where each one is tied to a committed eval record by the
+    // tests below (owner, 7 Dec 2026). Everywhere else the October rule stands: no percentages, no counts as claims.
+    const measured = document.getElementById("landing-measured")?.closest("section");
+    const text = [...document.body.querySelectorAll("header, main > section, footer")].filter((n) => n !== measured).map((n) => n.textContent).join(" ");
+    const all = document.body.textContent ?? "";
+    expect(text).not.toMatch(/\d+\s?%/);
     for (const bad of [/\boutline\b/i, /\bpackage\b/i, /\bsealed?\b/i, /\byet\b/i, /\bverified\b/i, /\bsecure\b/i, /\bguarantee/i, /\bapproved\b/i, /\bvalidated\b/i,
-      /\bGoogle\b/, /\bASU\b/, /\bArizona\b/, /\bendorse/i, /\btrusted by\b/i, /\bloved by\b/i, /\d+\s?%/, /\bthousands?\b/i]) {
-      expect(text).not.toMatch(bad);
+      /\bGoogle\b/, /\bASU\b/, /\bArizona\b/, /\bendorse/i, /\btrusted by\b/i, /\bloved by\b/i, /\bthousands?\b/i]) {
+      expect(all).not.toMatch(bad);
     }
   });
 
@@ -148,6 +153,50 @@ describe("routing (Workbench.tsx)", () => {
   });
 });
 
+/* ---------------------------- measured so far ---------------------------- */
+
+describe("Measured so far: every figure matches the committed eval record it cites", () => {
+  const repo = join(process.cwd(), "..");
+  const rank = JSON.parse(readFileSync(join(repo, "eval/rank-map/results/2026-12-07-summary.json"), "utf8"));
+  const helper = readFileSync(join(repo, "eval/student-helper/scorecard-paid-2026-11-18-n5.md"), "utf8");
+  const pct = (a: number, b: number) => `${Math.round((100 * a) / b)}%`;
+  const card = (title: string) => MEASURES.find((m) => m.title === title)!;
+
+  it("each cited record exists, and the section renders four figures with their sources", () => {
+    for (const m of MEASURES) expect(() => readFileSync(join(repo, m.source), "utf8")).not.toThrow();
+    render(<Landing />);
+    const region = screen.getByRole("region", { name: "Measured so far" });
+    expect(within(region).getAllByRole("heading", { level: 3 })).toHaveLength(4);
+    expect(within(region).getByText(/not results from real classes/)).toBeInTheDocument();
+  });
+
+  it("the skill-map figures are the scorecard's (new prompt, and the old one as 'before')", () => {
+    const { new: n, old: o } = rank;
+    const on = card("Skill map on target");
+    expect(on.figure).toBe(pct(n.all.correct, n.all.calls));
+    expect(on.body).toContain(`${n.all.correct} of ${n.all.calls}`);
+    expect(on.note).toContain(pct(o.all.correct, o.all.calls));
+    const off = card("Off-subject suggestions");
+    expect(off.figure).toBe(pct(n.all.offShown, n.all.calls));
+    expect(off.body).toContain(`${n.all.offShown} of ${n.all.calls}`);
+    expect(off.note).toContain(pct(o.all.offShown, o.all.calls));
+    const says = card("Says “not on the map”");
+    expect(says.figure).toBe(pct(n.out.correct, n.out.calls));
+    expect(says.body).toContain(`${n.out.correct} of ${n.out.calls}`);
+    expect(says.note).toContain(pct(o.out.correct, o.out.calls));
+  });
+
+  it("the student-helper figure is the scorecard's: measured count, zero misses, zero invalid citations", () => {
+    const [, measured, asked] = helper.match(/Measured replies: (\d+) of (\d+)/)!;
+    expect(helper).toMatch(/## Misses against the expected outcome \(0\)/);
+    expect(helper).toMatch(/Invalid citations, all items: 0\./);
+    const h = card("Student-helper misses");
+    expect(h.figure).toBe("0");
+    expect(h.body).toContain(`${measured} measured replies to ${asked} test questions`);
+    expect(h.note).toContain(`${Number(asked) - Number(measured)} lost to network errors`);
+  });
+});
+
 /* ---------------------------- contrast ---------------------------- */
 
 describe("every text pair the landing sets is AA (>= 4.5:1)", () => {
@@ -165,6 +214,7 @@ describe("every text pair the landing sets is AA (>= 4.5:1)", () => {
     ["ink", "sheet"], ["ink-soft", "sheet"], ["ink-muted", "sheet"], // header, cards, the sketch's labels
     ["ink-muted", "desk"],                                          // the wordmark's TA and the sketch's numerals
     ["accent-strong", "accent-wash"],                               // the step numerals
+    ["accent-strong", "sheet"],                                     // the Measured-so-far figures
     ["soon-fg", "soon-bg"],                                         // the Soon badge
     ["danger", "sheet"],                                            // the sketch's Drop
     ["ink", "tray"],                                                // the sketch's Proposals heading

@@ -34,9 +34,24 @@ export function rankInput(graph, ages) {
   return graph.topics.filter((t) => fits(t, ages)).map((t) => ({ id: t.id, name: t.name, subject: t.subject, domain: t.domain }));
 }
 
+/**
+ * The subject the model named for the lesson (step 1 of the ranking prompt): "none" when the map has no subject for
+ * it, a subject that exists on the map at these ages, or null (absent or unknown: no subject gate, as before).
+ */
+export function declaredSubject(raw, graph, ages) {
+  const s = typeof raw?.subject === "string" ? raw.subject.trim() : "";
+  if (!s) return null;
+  if (s.toLowerCase() === "none") return "none";
+  return graph.topics.some((t) => fits(t, ages) && t.subject === s) ? s : null;
+}
+
 /** @returns {{id: string, thread: string, why: string}[]} */
 export function validateRanking(raw, graph, ages) {
   const list = Array.isArray(raw?.suggestions) ? raw.suggestions : [];
+  // The subject gate: "none" means nothing on the map fits (Sarah's French lesson drifting to Egypt, or to tsunamis);
+  // a named subject drops every suggestion outside it. The model classifies; the host enforces.
+  const subject = declaredSubject(raw, graph, ages);
+  if (subject === "none") return [];
   const out = [];
   const seen = new Set();
   const threads = [];
@@ -46,6 +61,7 @@ export function validateRanking(raw, graph, ages) {
     if (!id || seen.has(id)) continue;
     const t = graph.get(id);
     if (!t || !fits(t, ages)) continue;
+    if (subject && t.subject !== subject) continue;
     const thread = clean(s?.thread, 200);
     if (!thread || thread.length > MAX_THREAD_CHARS) continue;
     if (!threads.includes(thread)) {

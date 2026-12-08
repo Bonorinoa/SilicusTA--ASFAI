@@ -1,0 +1,150 @@
+{
+  "old": {
+    "all": {
+      "calls": 144,
+      "correct": 67,
+      "offShown": 68,
+      "overRefused": 3,
+      "errors": 1
+    },
+    "in": {
+      "calls": 93,
+      "correct": 56,
+      "offShown": 29,
+      "overRefused": 3,
+      "errors": 0
+    },
+    "trap": {
+      "calls": 24,
+      "correct": 11,
+      "offShown": 13,
+      "overRefused": 0,
+      "errors": 0
+    },
+    "out": {
+      "calls": 27,
+      "correct": 0,
+      "offShown": 26,
+      "overRefused": 0,
+      "errors": 1
+    },
+    "casesAllRepsCorrect": 14,
+    "cases": 48,
+    "subjectNamedCorrectly": null,
+    "latencyMs": {
+      "p50": 2692,
+      "p90": 3867,
+      "max": 22215
+    },
+    "tokens": {
+      "inputMean": 21548,
+      "outputMean": 338,
+      "inputTotal": 3081304,
+      "outputTotal": 48270
+    },
+    "failedCases": [
+      "m-time 2/3",
+      "m-count 2/3",
+      "m-lineq 2/3",
+      "s-grass 0/3",
+      "s-water 1/3",
+      "s-circuits 2/3",
+      "s-fossils 1/3",
+      "s-moon 2/3",
+      "h-castles 2/3",
+      "g-compass 0/3",
+      "c-algo 0/3",
+      "c-smart 2/3",
+      "c-passwords 1/3",
+      "p-anger 0/3",
+      "p-friends 2/3",
+      "l-pocket 2/3",
+      "ll-goals 0/3",
+      "a-paint 1/3",
+      "pa-notation 1/3",
+      "f-french 0/3",
+      "o-spanish 0/3",
+      "o-mandarin 0/3",
+      "o-german 0/3",
+      "o-hiragana 0/3",
+      "o-latin 0/3",
+      "o-basketball 0/3",
+      "o-chess 0/3",
+      "o-knitting 0/3",
+      "o-asl 0/3",
+      "t-python 1/3",
+      "t-roman 0/3",
+      "t-spweather 0/3",
+      "t-haiku 1/3",
+      "t-frfood 0/3"
+    ]
+  },
+  "new": {
+    "all": {
+      "calls": 144,
+      "correct": 131,
+      "offShown": 6,
+      "overRefused": 2,
+      "errors": 1
+    },
+    "in": {
+      "calls": 93,
+      "correct": 87,
+      "offShown": 1,
+      "overRefused": 2,
+      "errors": 0
+    },
+    "trap": {
+      "calls": 24,
+      "correct": 22,
+      "offShown": 1,
+      "overRefused": 0,
+      "errors": 0
+    },
+    "out": {
+      "calls": 27,
+      "correct": 22,
+      "offShown": 4,
+      "overRefused": 0,
+      "errors": 1
+    },
+    "casesAllRepsCorrect": 39,
+    "cases": 48,
+    "subjectNamedCorrectly": {
+      "ok": 135,
+      "of": 143
+    },
+    "latencyMs": {
+      "p50": 2689,
+      "p90": 4349,
+      "max": 6456
+    },
+    "tokens": {
+      "inputMean": 21713,
+      "outputMean": 249,
+      "inputTotal": 3104972,
+      "outputTotal": 35668
+    },
+    "failedCases": [
+      "s-grass 0/3",
+      "s-water 2/3",
+      "p-anger 2/3",
+      "l-lemonade 2/3",
+      "o-spanish 2/3",
+      "o-german 0/3",
+      "o-chess 2/3",
+      "t-spweather 2/3",
+      "t-roman 2/3"
+    ]
+  },
+  "search": {
+    "old": {
+      "hit": 130,
+      "n": 189
+    },
+    "new": {
+      "hit": 132,
+      "n": 189
+    }
+  }
+}

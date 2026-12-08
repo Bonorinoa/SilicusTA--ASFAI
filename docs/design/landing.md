@@ -66,6 +66,10 @@ wordmark href is `#/`; clicking it from the app returns to the landing; typing `
 
 Nothing here is a claim the app does not already make elsewhere. No numbers, no names of institutions, no quotes.
 
+> **Amended 7 December 2026 (owner).** Numbers are allowed in one place: the "Measured so far" section. Each figure
+> there names its committed eval record, and `Landing.test.tsx` re-reads those records and fails if a figure drifts.
+> Everywhere else on the page the rule above stands.
+
 | Line | Source |
 |---|---|
 | Eyebrow: "A prototype, for teachers of learners aged 5–14" | Brief: prototype stated plainly, ages 5-14 focus |

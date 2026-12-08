@@ -8,7 +8,7 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { MarbleGraph, createMarbleService, parseMarbleSnapshot } from "../marble/marble-graph.mjs";
-import { mapLanes, missingTitleWord, rankInput, validateRanking, lane, MAX_WHY_CHARS } from "../marble/rank-map.mjs";
+import { declaredSubject, mapLanes, missingTitleWord, rankInput, validateRanking, lane, MAX_WHY_CHARS } from "../marble/rank-map.mjs";
 import { buildRankPrompt, PlanWorker } from "../worker.mjs";
 import { createHandler } from "../handler.mjs";
 import { CourseSession } from "../course.mjs";
@@ -167,4 +167,74 @@ test("the skill map as a source: transient text to the worker, {kind:'marble', i
   const all = JSON.stringify(store.snapshot());
   assert.doesNotMatch(all, /shiny smooth surfaces/, "the map text is never recorded");
   assert.match(all, /\\"kind\\":\\"marble\\",\\"id\\":\\"mt_gLy3ZgZWiN\\"/);
+});
+
+// Sarah Chardonnens' "Discovering French basics" (Dec 2026): the map has no subject for learning a new language, and
+// the ranker was told to pick the "best fit" anyway, so it reached across subjects (Egypt for her; tsunamis and
+// feelings in our own runs at ages 5–7). Guards: the model names the lesson's subject or "none" and the HOST drops
+// everything outside it; and title filler words no longer drive search or the missing-word hint.
+const FRENCH = "Discovering French basics";
+const FR_AGES = { min: 6, max: 7 };
+const FR_TOPIC = "mt_Winq7Tu99m";    // Mémoriser et réemployer le vocabulaire (Français, 6–12)
+const EGYPT_TOPIC = "mt_IR8kIjZn_V"; // Discovering Tutankhamun's Tomb (History, 5–7)
+
+test("buildRankPrompt: two steps (subject or \"none\", then topics in it); rules above the untrusted line", () => {
+  const p = buildRankPrompt({ title: FRENCH, goal: "", ages: FR_AGES, topics: rankInput(g, FR_AGES) });
+  assert.match(p, /Step 1, the subject: .*the subject is "none"/);
+  assert.match(p, /Step 2, the topics: .*IN THAT SUBJECT/);
+  assert.match(p, /\{"subject": string, "suggestions": \[/);
+  assert.doesNotMatch(p, /best fit the lesson/);
+  assert.match(p, /^Subjects on the map: .*Français/m);
+  assert.ok(p.indexOf("Step 1, the subject") < p.indexOf("\n---\n"));
+  assert.ok(p.indexOf(`Course title: ${FRENCH}`) > p.indexOf("\n---\n"));
+});
+
+test("declaredSubject + validateRanking: \"none\" drops all, a named subject drops the others, absent/unknown gates nothing", () => {
+  const pick = (id) => ({ id, thread: "French", why: "x" });
+  const both = [pick(FR_TOPIC), pick(EGYPT_TOPIC)];
+  assert.equal(declaredSubject({ subject: "None" }, g, FR_AGES), "none");
+  assert.deepEqual(validateRanking({ subject: "none", suggestions: both }, g, FR_AGES), []);
+  assert.deepEqual(validateRanking({ subject: "Français", suggestions: both }, g, FR_AGES).map((s) => s.id), [FR_TOPIC]);
+  // An invented subject, or no subject (the scripted fixtures), keeps the earlier behaviour: no gate.
+  assert.equal(declaredSubject({ subject: "French as a foreign language" }, g, FR_AGES), null);
+  assert.equal(validateRanking({ subject: "French as a foreign language", suggestions: both }, g, FR_AGES).length, 2);
+  assert.equal(validateRanking({ suggestions: both }, g, FR_AGES).length, 2);
+  // A subject with no topic at these ages is unknown here, so it gates nothing.
+  assert.equal(declaredSubject({ subject: "Français" }, g, { min: 3, max: 4 }), null);
+});
+
+test("POST /api/knowledge/marble/rank: subject \"none\" or an empty list is NO_FIT; an all-invalid reply stays NO_VALID_SUGGESTIONS", async () => {
+  for (const [reply, reason] of [
+    [{ subject: "none", suggestions: [] }, "NO_FIT"],
+    [{ subject: "none", suggestions: [{ id: EGYPT_TOPIC, thread: "Egypt", why: "x" }] }, "NO_FIT"],
+    [{ suggestions: [] }, "NO_FIT"],
+    [{ subject: "Français", suggestions: [{ id: EGYPT_TOPIC, thread: "Egypt", why: "x" }] }, "NO_VALID_SUGGESTIONS"],
+    [{ suggestions: [{ id: "mt_fake", thread: "X", why: "" }] }, "NO_VALID_SUGGESTIONS"],
+    [{}, "NO_VALID_SUGGESTIONS"],
+    [null, "NO_VALID_SUGGESTIONS"],
+  ]) {
+    const h = createHandler({ store: new RecordStore(), worker: stubWorker(reply), marble: service });
+    const r = await call(h, "POST", "/api/knowledge/marble/rank", { title: FRENCH, ages: FR_AGES });
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.json.threads, []);
+    assert.equal(r.json.reason, reason, JSON.stringify(reply));
+  }
+  const ok = createHandler({ store: new RecordStore(), worker: stubWorker({ subject: "Français", suggestions: [{ id: FR_TOPIC, thread: "French", why: "x" }, { id: EGYPT_TOPIC, thread: "Egypt", why: "x" }] }), marble: service });
+  const r = await call(ok, "POST", "/api/knowledge/marble/rank", { title: FRENCH, ages: FR_AGES });
+  assert.deepEqual(r.json.suggestions.map((s) => s.id), [FR_TOPIC]);
+  assert.equal(r.json.reason, null);
+});
+
+test("search and the missing-word hint ignore title filler (basics, discovering, introduction ...)", () => {
+  const hits = g.search(FRENCH, { ageMin: 8, ageMax: 12, limit: 10 });
+  const names = hits.map((h) => h.name);
+  for (const junk of ["Naming Basic Emotions", "Basic Body Needs", "Discovering Tutankhamun's Tomb"]) assert.ok(!names.includes(junk), `${junk} in ${names}`);
+  // The hits now come from the one real word, "French" (in the name, the subject or the description).
+  assert.ok(hits.filter((h) => /french|fran[cç]ais/i.test(`${h.name} ${h.subject}`)).length >= 7, names.join(" | "));
+  // The hint no longer blames a filler word ("discovering isn't a topic on the map").
+  assert.notEqual(missingTitleWord(g, { min: 8, max: 12 }, FRENCH), "discovering");
+  assert.notEqual(missingTitleWord(g, { min: 11, max: 14 }, "Introduction to photosynthesis"), "introduction");
+  assert.deepEqual(g.search("basics introduction overview", { limit: 5 }), []);
+  // Real topic words are untouched.
+  assert.ok(g.search("unit fractions", { ageMin: 6, ageMax: 11, limit: 5 }).length > 0);
 });

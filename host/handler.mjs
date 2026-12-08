@@ -23,7 +23,7 @@ import { lessonMinutesError } from "./lesson-length.mjs";
 import { askStudent, packageOf } from "./student.mjs";
 import { DEFAULT_TYPICAL_SECONDS } from "./worker-config.mjs";
 import { overlaps } from "./marble/marble-graph.mjs";
-import { lane, mapLanes, mapSourceText, missingTitleWord, rankInput, validateRanking } from "./marble/rank-map.mjs";
+import { declaredSubject, lane, mapLanes, mapSourceText, missingTitleWord, rankInput, validateRanking } from "./marble/rank-map.mjs";
 
 export const MAX_BODY = 1 << 20;
 
@@ -191,7 +191,10 @@ export function createHandler({ store, asfai: asfaiSvc, worker: planWorker, work
           const r = await planWorker.rankMap({ title: String(b.title ?? ""), goal: String(b.goal ?? ""), ages: b.ages, topics });
           usage = r.usage;
           suggestions = validateRanking(r.raw, g, b.ages);
-          if (suggestions.length === 0) reason = "NO_VALID_SUGGESTIONS";
+          // NO_FIT: the model said nothing on the map fits (subject "none", or an explicit empty list), e.g. a
+          // language-learning lesson the map has no subject for. A correct answer, not a failure.
+          const noFit = declaredSubject(r.raw, g, b.ages) === "none" || (Array.isArray(r.raw?.suggestions) && r.raw.suggestions.length === 0);
+          if (suggestions.length === 0) reason = noFit ? "NO_FIT" : "NO_VALID_SUGGESTIONS";
         } catch (e) {
           reason = e?.code ?? "WORKER_FAILED";
         }

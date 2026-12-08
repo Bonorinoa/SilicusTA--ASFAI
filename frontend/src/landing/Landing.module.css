@@ -87,6 +87,16 @@
 
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
 
+/* Measured so far: a figure, what it counts, and the number before the fix. */
+.measures { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.measure { min-width: 0; padding: 20px; border-radius: 10px; background: var(--fn-sheet); border: 1px solid var(--fn-line); display: flex; flex-direction: column; }
+.figure { margin: 0 0 10px; font-family: var(--fn-serif); font-size: clamp(2.25rem, 4vw, 2.75rem); line-height: 1; font-weight: 600; color: var(--fn-accent-strong); font-variant-numeric: tabular-nums; }
+.before { margin: auto 0 0; padding-top: 12px; font-size: 0.8125rem; color: var(--fn-ink-muted); }
+.measureNote { margin: 16px 0 0; max-width: 44rem; font-size: 0.8125rem; line-height: 1.55; color: var(--fn-ink-muted); }
+.measureNote code { font-family: var(--font-mono); font-size: 0.9em; }
+.measureNote code span { white-space: nowrap; } /* a path breaks only after a slash, never at its hyphens */
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
 .dev { max-width: 46rem; }
 .devSummary { cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 44px; list-style: none; }
 .devSummary::-webkit-details-marker { display: none; }
@@ -101,11 +111,11 @@
 
 @media (max-width: 960px) {
   .hero { grid-template-columns: minmax(0, 1fr); padding-top: 40px; gap: 36px; }
-  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .steps, .measures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .places, .never, .two { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 520px) {
-  .steps { grid-template-columns: minmax(0, 1fr); }
+  .steps, .measures { grid-template-columns: minmax(0, 1fr); }
   .sketchBody { grid-template-columns: minmax(0, 1fr); }
   .main { padding: 0 16px 72px; }
   .header { padding: 8px 16px; }

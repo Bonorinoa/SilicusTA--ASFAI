@@ -26,7 +26,12 @@
 export const MARBLE_MIN_AGE = 3;
 export const MARBLE_MAX_AGE = 15;
 
-const STOP = new Set(["a", "an", "and", "are", "about", "can", "do", "for", "how", "in", "is", "lesson", "of", "on", "or", "the", "to", "what", "with", "students", "learners", "be", "able", "your", "have", "their", "from", "it", "as", "this", "that"]);
+const STOP = new Set(["a", "an", "and", "are", "about", "can", "do", "for", "how", "in", "is", "lesson", "of", "on", "or", "the", "to", "what", "with", "students", "learners", "be", "able", "your", "have", "their", "from", "it", "as", "this", "that",
+  // Course-title filler (Sarah's "Discovering French basics", Dec 2026): these words name the KIND of lesson, not its
+  // subject. Matched on the raw word, before the plural s is dropped, so both forms are listed. Words that are also
+  // real topic words ("unit" in "Unit fractions", "class") are deliberately NOT here.
+  "basic", "basics", "intro", "introduction", "introductions", "introductory", "introducing", "discover", "discovering",
+  "fundamental", "fundamentals", "beginner", "beginners", "overview"]);
 
 /** Lowercased word stems; a trailing plural s is dropped for matching strength. */
 export function terms(text) {

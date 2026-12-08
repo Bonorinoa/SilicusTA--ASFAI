@@ -176,7 +176,7 @@ describe("Measured so far: every figure matches the committed eval record it cit
     expect(on.figure).toBe(pct(n.all.correct, n.all.calls));
     expect(on.body).toContain(`${n.all.correct} of ${n.all.calls}`);
     expect(on.note).toContain(pct(o.all.correct, o.all.calls));
-    const off = card("Off-subject suggestions");
+    const off = card("Off-subject topics on the map"); // the DRAWN measure (offShown), not suggestions only (offSuggested)
     expect(off.figure).toBe(pct(n.all.offShown, n.all.calls));
     expect(off.body).toContain(`${n.all.offShown} of ${n.all.calls}`);
     expect(off.note).toContain(pct(o.all.offShown, o.all.calls));

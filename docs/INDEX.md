@@ -10,7 +10,10 @@ repair round, and again at `6a956d8` after round 3; the spine notes below say wh
 | Document | Kind | Use it for |
 |---|---|---|
 | [`STATUS.md`](STATUS.md) | current, canonical | What is built, what is open, how to run it, the latest evidence. Has a 13 Nov owner box |
-| [`NEXT.md`](NEXT.md) | current plan, 13 Nov | December demo strategy, work packages, decisions owed, asks for Michael |
+| [`NEXT.md`](NEXT.md) | current plan; pick-up box 7 Dec | Read the 7 Dec box first: what is live, open items, kept branches. Older sections: December demo strategy, work packages, asks for Michael |
+| [`committee/2026-12-feedback-log.md`](committee/2026-12-feedback-log.md) | current, living log from 7 Dec | Committee feedback rows and triage rules (held-out ranker cases) |
+| [`verification/2026-12-07-rank-shipped.md`](verification/2026-12-07-rank-shipped.md) | dated, 7 Dec, release record | Skill-map subject gate + landing metrics shipped at `b0d7593`; verifier rounds 1–3; bundle parity |
+| [`verification/2026-12-07-rank-verifier-round1.md`](verification/2026-12-07-rank-verifier-round1.md) | dated, 7 Dec | The ranker figures that count (drawn-map scoring); supersedes `2026-12-07-rank-broad-eval.md` where they differ |
 | [`committee/2026-11-12-teacher-gap.md`](committee/2026-11-12-teacher-gap.md) | dated, 12 Nov, read-only audit at `3a01b1d` | Which STATUS §2 teacher-side items are still open in source |
 | [`committee/2026-11-12-marble-examples.md`](committee/2026-11-12-marble-examples.md) | dated, 12 Nov | Marble lesson walk for ages 7 to 9, ids from the live graph |
 | [`committee/2026-11-12-student-preview.html`](committee/2026-11-12-student-preview.html) | dated, 12 Nov, labelled mock | Scripted student space. No model was called. Not deployed |

@@ -24,7 +24,7 @@ const { rankInput, validateRanking } = await import(`${ROOT}/host/marble/rank-ma
 const env = { ...process.env, ...selectWorkerEnv(parseEnvText(readFileSync(`${homedir()}/.silicus/worker.env`, "utf8"))) };
 const worker = workerFromEnv(env);
 const g = new MarbleGraph(parseMarbleSnapshot(readFileSync(`${ROOT}/host/data/marble/marble-snapshot.json`, "utf8")));
-let cases = JSON.parse(readFileSync(`${HERE}cases.json`, "utf8")).cases;
+let cases = JSON.parse(readFileSync(arg("cases", `${HERE}cases.json`), "utf8")).cases; // --cases: e.g. a held-out set
 if (ONLY) cases = cases.filter((c) => ONLY.split(",").includes(c.id));
 
 const jobs = cases.flatMap((c) => Array.from({ length: REPS }, (_, rep) => ({ c, rep })));

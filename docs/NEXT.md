@@ -4,6 +4,33 @@ Written 13 November 2026 by the PM session, for whoever picks the project up nex
 Status is [`STATUS.md`](STATUS.md) (read its 13 November owner box first). Where this page and STATUS disagree,
 STATUS wins.
 
+> **Pick-up box, 7 December 2026 (read first after the weekend).**
+> - **Live:** `b0d7593` on `silicus-ta.vercel.app`. Skill-map subject gate, and the landing "Measured so far" section
+>   (91% / 4% / 81% / 0). Record: [`verification/2026-12-07-rank-shipped.md`](verification/2026-12-07-rank-shipped.md).
+>   The figures that count are in [`verification/2026-12-07-rank-verifier-round1.md`](verification/2026-12-07-rank-verifier-round1.md).
+> - **Feedback goes in** [`committee/2026-12-feedback-log.md`](committee/2026-12-feedback-log.md) (triage rules
+>   inside). New ranker cases go in a **held-out** file (`eval/rank-map/cases-heldout.json`, `--cases`), never in
+>   `cases.json`.
+> - **Open, in order:**
+>   1. A live click-through with the demo passcode (no live ranking call has been made on production): "Discovering
+>      French basics", ages 6–9, gives only the four Français topics; "Introduction to Spanish" gives "no topic".
+>   2. The known miss: "German numbers 1 to 10" → Mathematics (3/3). The gate cannot catch a wrong but real subject.
+>      A fix needs held-out cases first.
+>   3. Ask Sarah for her exact title and ages, and whether she clicked "Anchor here". Offer her a role co-designing the
+>      intake (her Q1/Q2). Use her booklets and the rubric records.
+>   4. The landing figures are fixed to the 7 Dec eval. If the eval is re-run, update `MEASURES` in `Landing.tsx`;
+>      `Landing.test.tsx` fails until the figures match the new `2026-12-07-summary.json` (or its successor).
+> - **Workspace:** one checkout, branch `main`, clean tree. All sprint worktrees were removed. Three unmerged
+>   branches are **kept on purpose**:
+>   - `verify/paid-checks`: the 15 Nov paid-checks record, never merged.
+>   - `eval/plan-v2` and `verify/p3`: the six v2 plan drafts behind
+>     `verification/2026-11-14-plan-quality-before-after.md`.
+>
+>   Merge or tag them when convenient. Kanban board `silicusta-sprint` is fully archived (72 cards, 0 open). The
+>   19 Oct verifier evidence (screenshots and probes, not in git) is in `~/Hermes/Projects/silicus-sprint-wt/verifier-record/`.
+> - **Verifier route:** the Codex seat works again (`gpt-5.6-sol`). A sandboxed Codex verifier needs
+>   `-c sandbox_workspace_write.network_access=true`, or the host suites fail with `listen EPERM`.
+>
 > **Owner decisions, 14 November 2026 (supersede §2 and §6 where they differ).**
 > - Strategy: a fully working **teacher** side; the student side is the teacher's preview plus a labelled mock.
 >   Theme: AI that is designed, not only a chat, with learning theory from committee members.

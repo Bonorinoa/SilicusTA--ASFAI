@@ -20,7 +20,7 @@ const ROOT = fileURLToPath(new URL("../..", import.meta.url)).replace(/[/]$/, ""
 const { MarbleGraph, parseMarbleSnapshot } = await import(`${ROOT}/host/marble/marble-graph.mjs`);
 const SNAP = readFileSync(`${ROOT}/host/data/marble/marble-snapshot.json`, "utf8");
 const g = new MarbleGraph(parseMarbleSnapshot(SNAP));
-const cases = new Map(JSON.parse(readFileSync(`${HERE}cases.json`, "utf8")).cases.map((c) => [c.id, c]));
+const cases = new Map(JSON.parse(readFileSync(arg("cases", `${HERE}cases.json`), "utf8")).cases.map((c) => [c.id, c])); // --cases: same file the run used
 
 const pct = (a, b) => (b ? `${Math.round((100 * a) / b)}%` : "–");
 const q = (xs, p) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))] : null; };
